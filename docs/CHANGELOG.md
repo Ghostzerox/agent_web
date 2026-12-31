@@ -2,6 +2,12 @@
 
 当前收敛阶段摘要。完整旧日志见 [R9.4前冻结版本](https://github.com/Ghostzerox/agent_web/blob/ebaeecbf67dfc03e34065d25e68d51f005177095/docs/CHANGELOG.md)，各阶段索引见 [历史](HISTORY.md)。当前排序只看 [产品主线](PRODUCT_MAINLINE_GUIDE.md)。
 
+## 本地模型 — Ollama与ComfyUI接入（2026-12-31 UTC）
+
+- 保留原云端业务默认，新增Vault会话模型配置与显式选择；复用原Agent / SSE / 用量 / 分支摘要，消息记录实际模型，不自动付费回退。
+- 增加固定ComfyUI工作流、持久作业 / 资产 / PNG媒体API、原Worker内生图循环与跨进程GPU租约，Web和APK共享入口。
+- 0038仅新增表与图片卷；真实本地4B聊天、1024×1024生图与容器重建保留通过。具体证据、性能边界与暂缓项见[接入报告](reports/LOCAL_MODELS_REPORT.md)。
+
 ## 修正 — 开放式行动与生成结果恢复（2026-10-23）
 
 **Commit**: `same delivery commit`

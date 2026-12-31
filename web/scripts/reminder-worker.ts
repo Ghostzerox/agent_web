@@ -21,6 +21,11 @@ import { createPersonalBriefingGenerator } from "../lib/tasks/personalBriefingGe
 import { createReflectionQuestionGenerator } from "../lib/tasks/reflectionQuestionGenerator";
 import { runReminderWorker } from "../lib/tasks/reminderWorker";
 import { runProactivityWorker } from "../lib/proactivity/proactivityWorker";
+import { runImageWorker } from "../lib/images/worker";
+import { createImageJobRepository } from "../lib/repositories/imageJobRepository";
+import { createLocalGpuRepository } from "../lib/repositories/localGpuRepository";
+import { createImageAssetStorage } from "../lib/images/assetStorage";
+import { inspectOllamaResidency } from "../lib/images/ollamaResidency";
 
 function integerSetting(
   name: string,
@@ -93,6 +98,8 @@ async function main(): Promise<void> {
       history: inboxRepository,
     });
     await Promise.all([
+      runImageWorker({ jobs: createImageJobRepository(database), gpu: createLocalGpuRepository(database), storage: createImageAssetStorage(),
+        beforeSubmit: async () => inspectOllamaResidency(await database.select().from(schema.modelProfiles)) }, abortController.signal),
       runReminderWorker(
         {
           scheduler: createSchedulerRepository(database),

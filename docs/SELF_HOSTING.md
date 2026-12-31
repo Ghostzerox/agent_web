@@ -1,5 +1,7 @@
 # 单用户自托管运行手册
 
+本地Ollama / ComfyUI的启动、容器地址、图片持久卷与恢复见[本地模型指南](LOCAL_MODELS_GUIDE.md)。SQL备份不包含新增`image-assets`卷，需一并备份图片文件；保留原Vault主密钥，模型端口不公开。
+
 当前基线由 Docker Compose 中的 Next.js Web/API、独立 Reminder Worker、PostgreSQL 与内网 SearXNG 搜索服务组成，面向个人笔记本运行，并保留未来迁移到云主机时不改领域代码的路径。手机远程访问首选 Tailscale 私有网络；数据库和搜索服务不映射宿主机端口，Web 默认只绑定 localhost。
 
 ## 1. 前提

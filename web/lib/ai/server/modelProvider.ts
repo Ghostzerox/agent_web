@@ -166,7 +166,9 @@ export class OpenAICompatibleProvider implements ModelProvider {
     state: { attempts: number; usage: TokenUsage | null; finishReason: string | null },
     generationBudget: GenerationBudget,
   ): AsyncIterable<ModelStreamEvent> {
+    let receivedText = false;
     const observe = (payload: unknown) => {
+      if (extractText(payload).trim()) receivedText = true;
       const usage = parseTokenUsage(payload);
       if (usage) state.usage = usage;
       const choices = (payload as { choices?: Array<{ finish_reason?: unknown }> })?.choices;
@@ -176,6 +178,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
     const completion = (): ModelStreamEvent => {
       if (state.finishReason === "length") throw new ModelProviderError("PROVIDER_OUTPUT_TRUNCATED", "模型输出达到上限，结果不完整；可提高该功能的输出预算或缩小本次任务。系统未自动重复调用。", false);
       if (state.finishReason && !["stop"].includes(state.finishReason)) throw new ModelProviderError("PROVIDER_REQUEST_REJECTED", "模型没有返回完整的文本结果。", false);
+      if (!receivedText) throw new ModelProviderError("PROVIDER_INVALID_RESPONSE", "模型没有返回最终正文；仅思考或空流不会保存成回答。", false);
       return { type: "done", ...(state.usage ? { usage: state.usage } : {}), ...(state.finishReason ? { finishReason: state.finishReason } : {}) };
     };
     let response: Response;
@@ -185,25 +188,27 @@ export class OpenAICompatibleProvider implements ModelProvider {
         `${this.config.baseUrl}/chat/completions`,
         {
           method: "POST",
+          ...(this.config.localGpu ? { redirect: "error" as const } : {}),
           headers: {
             "content-type": "application/json",
-            authorization: `Bearer ${this.config.apiKey}`,
+            ...(this.config.authMode === "none" ? {} : { authorization: `Bearer ${this.config.apiKey}` }),
           },
           body: JSON.stringify({
             model: this.config.model,
             messages: request.messages,
             stream: true,
             // Verified official endpoint only; custom compatible providers retain their contract.
-            ...(new URL(this.config.baseUrl).hostname === "api.deepseek.com" &&
+            ...((this.config.capabilities?.jsonMode || new URL(this.config.baseUrl).hostname === "api.deepseek.com") &&
               ["reflection", "memorization", "problem-solving", "review-card", "game", "context-summary"].includes(request.business ?? "")
               ? { response_format: { type: "json_object" } } : {}),
             // Summaries are explicit extraction. World creation follows the model's default
             // capabilities; it is not forced into non-thinking mode to fit an application quota.
             ...(new URL(this.config.baseUrl).hostname === "api.deepseek.com" && request.business === "context-summary"
               ? { thinking: { type: "disabled" } } : {}),
+            ...(this.config.capabilities?.thinking === "off" ? { reasoning_effort: "none" } : {}),
             ...(generationBudget.tokenParameter && generationBudget.maxOutputTokens ? { [generationBudget.tokenParameter]: generationBudget.maxOutputTokens } : {}),
             // Only the verified official endpoint is opted in automatically.
-            ...(new URL(this.config.baseUrl).hostname === "api.deepseek.com" ? { stream_options: { include_usage: true } } : {}),
+            ...(this.config.capabilities?.includeUsage || new URL(this.config.baseUrl).hostname === "api.deepseek.com" ? { stream_options: { include_usage: true } } : {}),
           }),
           signal,
         },

@@ -184,6 +184,7 @@ describe("R10.5 event contracts and real SQL branch execution", () => {
     expect((await api(new Request("http://local/api", { method: "POST", body: JSON.stringify({ expectedVersion: row.version, expectedSourceVersion: session.version }) }), [row.id, "confirm"])).status).toBe(400);
     expect((await api(new Request("http://local/api"), [crypto.randomUUID()])).status).toBe(404);
     const other = await setup(); await expect(plans.create({ kind: "session", sessionId: other.session.id, parentTurnId: session.activeLeafTurnId, expectedVersion: other.session.version, brief: "跨存档" })).rejects.toThrow("本存档");
+    await expect(rollbackDatabase(adapter, await loadMigrations())).resolves.toBe("0038_local_models_and_images.sql");
     await expect(rollbackDatabase(adapter, await loadMigrations())).rejects.toThrow("event data exists"); expect((await plans.get(row.id)).appliedTurnId).toBeNull();
   });
 
@@ -210,6 +211,6 @@ describe("R10.5 event contracts and real SQL branch execution", () => {
 
 it("can apply/rollback an unused event migration without changing old game data", async () => {
   const pg = new PGlite(); const adapter = createPgliteMigrationDatabase(pg); const migrations = await loadMigrations();
-  try { await migrateDatabase(adapter, migrations.slice(0, 37)); await migrateDatabase(adapter, migrations); expect(await rollbackDatabase(adapter, migrations)).toBe("0037_game_event_designs.sql"); }
+  try { await migrateDatabase(adapter, migrations.slice(0, 37)); await migrateDatabase(adapter, migrations); expect(await rollbackDatabase(adapter, migrations)).toBe("0038_local_models_and_images.sql"); expect(await rollbackDatabase(adapter, migrations)).toBe("0037_game_event_designs.sql"); }
   finally { await pg.close(); }
 });

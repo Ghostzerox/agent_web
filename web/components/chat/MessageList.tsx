@@ -91,6 +91,7 @@ export function MessageList({
               }`}
             >
               <MarkdownMessage content={message.content} />
+              {message.role === "assistant" && message.model && <p className="mt-2 text-[10px] text-[var(--workspace-muted)]">实际模型：{message.model}</p>}
               {message.role === "assistant" &&
                 message.citations &&
                 message.citations.some(isSafeCitation) && (

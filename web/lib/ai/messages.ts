@@ -49,6 +49,7 @@ export type ChatMessage = {
   createdAt?: number;
   citations?: MessageCitation[];
   verification?: ResponseVerification | null;
+  model?: string | null;
 };
 
 export type PromptMessage =

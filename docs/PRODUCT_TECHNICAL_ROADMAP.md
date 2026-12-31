@@ -14,6 +14,8 @@
 
 默认 Compose 包含 Web/API、Worker、PostgreSQL、SearXNG。Tailscale 提供可信私网入口；手机本地 Bundle 不是数据库副本。服务器未来可换云主机，客户端 API Origin 和持久卷迁移按运维指南处理，不重写领域逻辑。
 
+本地模型作为镜像外独立服务接入：Ollama复用OpenAI Provider与原Prompt流程，显式会话模型配置不覆盖云端默认；ComfyUI使用固定工作流、PostgreSQL作业、原Worker内独立循环及`image-assets`持久卷。两种本地推理共用数据库GPU租约，云端不入队；详见[本地模型指南](LOCAL_MODELS_GUIDE.md)。
+
 ## 责任边界
 
 | 层 | 代码归属 | 约束 |
@@ -37,7 +39,7 @@ API 服务与 Worker 使用相同业务实现。Web / Worker 可共享镜像层�
 - 行动 / 打卡 / 目标保存用户行为事实；提醒关联只是辅助，不自动完成行动。
 - Vault 加密 API Key；Provider / Base URL / Model 不加密。完整 Key 不从读取接口返回。
 - 记忆、资料、摘要和探索状态有来源、范围与版本边界。用户可查看 / 关闭 / 删除相应数据。
-- 当前38对迁移 / 回滚 SQL：R10.3增加世界草稿、发布修订和存档绑定，R10.4增加独立设计稿与可编辑世界草稿的一次性结构升级；R10.4.1追加0036抽卡回执表及会话所有权索引，R10.5追加0037事件草稿与私有来源快照；前37份不改写，Docker命名卷不因构建替换。新迁移、备份与恢复见 [数据库手册](DATABASE_OPERATIONS.md)。
+- 当前39对迁移 / 回滚 SQL：R10.3–R10.5保存世界、设计、抽卡和事件；0038新增本地模型配置、会话选择、GPU租约、图片后端、作业及资产，前38份不改写，Docker命名卷不因构建替换。新迁移、备份与恢复见 [数据库手册](DATABASE_OPERATIONS.md)。
 
 ## 规范与待完成边界
 

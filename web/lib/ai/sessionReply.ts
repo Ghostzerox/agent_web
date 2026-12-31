@@ -11,22 +11,26 @@ export async function streamSessionReply(options: {
   searchMode: SearchMode; knowledgeCollectionIds: string[]; useSummary: boolean;
   onDelta: (text: string, provisionalId: string) => void;
   onEnvelope: (envelope: PromptEnvelope) => void;
-}): Promise<{ reply: string; citations: MessageCitation[]; verification: ResponseVerification | null }> {
+  modelProfileId?: string | null;
+  onStatus?: (message: string) => void;
+}): Promise<{ reply: string; citations: MessageCitation[]; verification: ResponseVerification | null; model: string | null }> {
   options.signal.throwIfAborted();
   const provisionalId = crypto.randomUUID();
   let citations: MessageCitation[] = [];
   let verification: ResponseVerification | null = null;
+  let model: string | null = null;
   const { session } = options;
   const reply = await sendChatMessage(
     buildAgentPrompt({ session, memory: [] }),
     { trigger: options.trigger, conversation: { id: session.id, title: session.title, activeLeafId: session.activeLeafId },
-      searchMode: options.searchMode, knowledgeCollectionIds: options.knowledgeCollectionIds, useSummary: options.useSummary },
+      searchMode: options.searchMode, knowledgeCollectionIds: options.knowledgeCollectionIds, useSummary: options.useSummary, modelProfileId: options.modelProfileId },
     options.signal,
     (_delta, text) => options.onDelta(text, provisionalId),
-    options.onEnvelope,
+    (envelope) => { model = envelope.provider.model; options.onEnvelope(envelope); },
     (value) => { citations = value; },
     (value) => { verification = value; },
+    options.onStatus,
   );
   options.signal.throwIfAborted();
-  return { reply, citations, verification };
+  return { reply, citations, verification, model };
 }

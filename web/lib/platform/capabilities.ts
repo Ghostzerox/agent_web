@@ -1,6 +1,7 @@
 export type PromptExportArtifact = {
   filename: string;
-  mediaType: "application/json" | "text/markdown" | "text/plain";
+  mediaType: "application/json" | "text/markdown" | "text/plain" | "image/png";
+  encoding?: "base64";
   content: string;
   directory?: string;
   shareTitle?: string;

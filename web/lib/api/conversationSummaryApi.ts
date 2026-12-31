@@ -2,20 +2,21 @@ import { z } from "zod";
 import { getDatabase } from "@/lib/db/client";
 import { createConversationSummaryRepository, summaryModelKey } from "@/lib/repositories/conversationSummaryRepository";
 import { DEFAULT_SUMMARY_SETTINGS, summaryInstructionForMode, SUMMARY_POLICY, SummaryError, summarySettingsSchema } from "@/lib/conversation/summary";
-import { resolveModelProviderConfig } from "@/lib/ai/server/modelCredentialService";
+import { resolveChatModelConfig, modelConfigIdentity } from "@/lib/ai/server/modelProfileService";
+import { createModelProfileRepository } from "@/lib/repositories/modelProfileRepository";
 import { createMeasuredProvider } from "@/lib/ai/server/measuredProvider";
 import { ModelProviderError, type ModelProvider } from "@/lib/ai/server/modelProvider";
 import type { ModelProviderConfig } from "@/lib/ai/server/modelConfig";
 import { resolveGenerationBudget, inputTextCharacters } from "@/lib/ai/server/tokenBudget";
 type Repo = ReturnType<typeof createConversationSummaryRepository>;
-export function createConversationSummaryApi(repo: Pick<Repo, "inspect" | "begin" | "complete" | "fail" | "approve" | "clear">, getConfig: () => Promise<ModelProviderConfig>, provider: (config: ModelProviderConfig) => ModelProvider) {
+export function createConversationSummaryApi(repo: Pick<Repo, "inspect" | "begin" | "complete" | "fail" | "approve" | "clear">, getConfig: (conversationId: string) => Promise<ModelProviderConfig>, provider: (config: ModelProviderConfig) => ModelProvider) {
   return { async handle(request: Request, rawId: string): Promise<Response> {
     const headers = { "cache-control": "no-store", "x-request-id": crypto.randomUUID() };
     let pendingId: string | null = null;
     try {
       const id = z.uuid().parse(rawId);
       if (request.method === "DELETE") { await repo.clear(id); return Response.json({ data: { cleared: true } }, { headers }); }
-      const config = await getConfig(); const modelKey = summaryModelKey(config);
+      const config = await getConfig(id); const modelKey = summaryModelKey(modelConfigIdentity(config));
       if (request.method === "GET") return Response.json({ data: { ...await repo.inspect(id, z.uuid().nullable().parse(new URL(request.url).searchParams.get("leafId")), modelKey), settings: DEFAULT_SUMMARY_SETTINGS } }, { headers });
       const raw = await request.text(); if (raw.length > 4000) throw new SummaryError("请求过长。", 413);
       if (request.method === "PATCH") {
@@ -46,4 +47,7 @@ export function createConversationSummaryApi(repo: Pick<Repo, "inspect" | "begin
     }
   } };
 }
-export function getConversationSummaryApi() { return createConversationSummaryApi(createConversationSummaryRepository(getDatabase()), resolveModelProviderConfig, createMeasuredProvider); }
+export function getConversationSummaryApi() { const db = getDatabase(); return createConversationSummaryApi(createConversationSummaryRepository(db), async (conversationId) => {
+  const choice = await createModelProfileRepository(db).selection(conversationId);
+  return resolveChatModelConfig({ conversationId, modelProfileId: choice.selectedProfileId });
+}, createMeasuredProvider); }

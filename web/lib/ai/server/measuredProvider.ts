@@ -3,10 +3,12 @@ import { createModelUsageRepository } from "@/lib/repositories/modelUsageReposit
 import type { ModelProviderConfig } from "./modelConfig";
 import { OpenAICompatibleProvider } from "./modelProvider";
 import { currentModelOperation } from "./operationContext";
+import { coordinateLocalProvider } from "./localGpu";
+import { createLocalGpuRepository } from "@/lib/repositories/localGpuRepository";
 
 export function createMeasuredProvider(config: ModelProviderConfig) {
   const operationId = currentModelOperation();
-  return new OpenAICompatibleProvider(config, async (call) => {
+  const provider = new OpenAICompatibleProvider(config, async (call) => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
@@ -15,4 +17,5 @@ export function createMeasuredProvider(config: ModelProviderConfig) {
       ]);
     } finally { clearTimeout(timeout); }
   });
+  return config.localGpu ? coordinateLocalProvider(provider, createLocalGpuRepository(getDatabase())) : provider;
 }

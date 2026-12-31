@@ -1,0 +1,102 @@
+# 实测交接表；不含密钥或私人Prompt。null表示尚未测量。
+document_kind: local-model-deployment-intake
+schema_version: 1
+application_source_commit: 541b5aa
+prepared_by: Codex
+verified_at: 2026-12-31T19:16:07Z
+application:
+  mode: docker-desktop
+  repository_path: agent_web
+  project_api_origin: https://laptop-skh8fc5e.tail36fb9a.ts.net
+  selfhost_env_location_reference: 既有私有.env.selfhost，未覆盖
+hardware:
+  operating_system: Windows + WSL2 Ubuntu
+  gpu_model: NVIDIA GeForce RTX 5070 Laptop GPU
+  gpu_count: 1
+  vram_mib_per_gpu: 8151
+  ram_gib: 16 # 用户提供
+  free_storage_gib: null
+  gpu_driver: '582.05'
+  compute_runtime: null
+  chat_and_image_share_gpu: true
+  measured_concurrent_operation_notes: 应用数据库互斥；不主动并行压测外部服务
+chat:
+  backend: ollama
+  backend_version_or_commit: 0.40.26
+  deployment_layer: wsl
+  deployment_project_path_or_repository: /mnt/ollama-e/AI-Lab/models/ollama
+  launch_entry_reference: Ubuntu systemd ollama.service（原设置保留）
+  host_api_base_url: http://127.0.0.1:11434/v1
+  api_base_url_seen_by_web: http://host.docker.internal:11434/v1
+  api_base_url_seen_by_worker: http://host.docker.internal:11434/v1
+  authentication:
+    mode: none
+    secret_location_reference: null
+    ignores_authorization_header_confirmed: null
+  served_model_id: qwen3.5:4b-q4_K_M
+  available_unbenchmarked_model_id: qwen3.5:9b-q4_K_M
+  model_family_and_revision: Qwen3.5
+  weight_format_and_quantization: Q4_K_M（Ollama标签）
+  weight_fingerprint_reference: null
+  chat_template_reference: null
+  configured_context_tokens: 4096 # 实际api/ps运行实例，不是模型标称最大能力
+  runtime_default_output_behavior: 未增加应用输出Token配额；普通本地聊天可显式关闭thinking
+  capabilities:
+    models_endpoint: true
+    chat_completions_endpoint: true
+    multiple_system_messages: true
+    sse_text_content: true
+    normal_finish_reason: stop
+    final_content_separate_from_reasoning: true
+    structured_json_parameter_and_shape: response_format.type=json_object；合成JSON实测通过
+    stream_usage_parameter_and_shape: stream_options.include_usage=true；prompt_tokens/completion_tokens
+    cache_usage_fields: prompt_tokens_details.cached_tokens
+    vision_input: null
+    cancellation_behavior: 客户端在delta后可取消；未独立证明上游立即停止计算
+  synthetic_chat_request_response_reference: docs/reports/LOCAL_MODELS_REPORT.md
+  measured_cold_start_seconds: null
+  measured_cold_first_token_ms: 20914
+  measured_warm_first_token_ms: 372
+  measured_tokens_per_second: null
+  measured_peak_vram_gib: null
+  intended_text_usage: 本地轻量日常对话；保留云端业务默认，用户显式选择
+image:
+  backend: comfyui
+  backend_version_or_commit: 0.50.0 / 908b255d84823bcd8449ce149bdd1ef3706a6490
+  deployment_layer: windows
+  deployment_project_path_or_repository: E:\AI-Lab\ComfyUI_windows_portable
+  launch_entry_reference: 现有python_embeded/python.exe -s ComfyUI/main.py --windows-standalone-build
+  host_service_base_url: http://127.0.0.1:8188
+  service_base_url_seen_by_executor: http://host.docker.internal:8188
+  authentication_mode: none
+  secret_location_reference: null
+  workflow_api_json_reference: web/lib/images/workflows/z-image-turbo-int8.json
+  workflow_fingerprint: e13d1ac0a830789511018a7860907c221bc10dfca8fcd603582b40b8dad53015
+  workflow_parameter_mapping_reference: docs/LOCAL_MODELS_GUIDE.md
+  model_resources_manifest_reference: docs/LOCAL_MODELS_GUIDE.md
+  custom_nodes_versions_reference: null
+  uses_cloud_or_external_download_nodes: false
+  can_run_offline_after_assets_ready: true # 固定图仅本地资源；不是独立断网演练
+  supported_dimensions_and_parameters: 512..2048步长64；默认1024x1024；单张/8步/CFG1/res_multistep/simple
+  submit_response_reference: prompt_id与请求UUID一致，已持久化
+  query_completion_failure_samples_reference: docs/reports/LOCAL_MODELS_REPORT.md
+  per_job_cancellation_supported: null # 首期不提供运行中取消
+  history_retention_and_recovery_notes: 查询history/queue；历史消失且结果未知时保守屏障，不自动重复提交
+  output_transfer_contract_reference: 固定SaveImage节点9，任务前缀PNG，view下载后本站资产API
+  persistent_output_location_reference: Docker image-assets命名卷 /app/image-assets
+  measured_generation_seconds: 20.636 # 包含轮询等待；非精确GPU内核时间
+  measured_download_and_storage_seconds: 0.140
+  measured_peak_vram_gib: null
+  measured_safe_concurrency: null
+  first_product_entry: 现有聊天中的生成图片
+  reference_image_or_lora_required: false
+handoff:
+  privacy_review_completed: true
+  license_and_model_terms_checked: false
+  synthetic_samples_only: true
+  actual_model_integration_verified: true # 仅报告中的4B聊天与单张生图；不是总体质量或真机签收
+  unresolved_questions:
+    - Open WebUI未运行，原监听不变但其UI未验收
+    - WSL不能直接访问Windows回环ComfyUI；本项目执行器在已连通Docker网络
+    - 9B/视觉/持续并发/系统峰值/精确上游取消未验收
+    - 华为真机统一暂缓

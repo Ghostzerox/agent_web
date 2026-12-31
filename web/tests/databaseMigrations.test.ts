@@ -21,7 +21,7 @@ describe("database migrations", () => {
     async () => {
       const migrations = await loadMigrations();
 
-      expect(migrations).toHaveLength(38);
+      expect(migrations).toHaveLength(39);
       expect(migrations.every((migration) => migration.down !== null)).toBe(
         true,
       );
@@ -40,6 +40,7 @@ describe("database migrations", () => {
         "action_events",
         "action_items",
         "conversation_imports",
+        "conversation_model_choices",
         "conversation_summaries",
         "conversations",
         "game_asset_designs",
@@ -53,10 +54,14 @@ describe("database migrations", () => {
         "game_world_drafts",
         "game_world_revisions",
         "game_world_saves",
+        "image_assets",
+        "image_backend_settings",
+        "image_jobs",
         "inbox_items",
         "knowledge_chunks",
         "knowledge_collections",
         "knowledge_documents",
+        "local_gpu_leases",
         "memory_candidates",
         "memory_controls",
         "memory_items",
@@ -64,6 +69,7 @@ describe("database migrations", () => {
         "memory_usages",
         "messages",
         "model_credentials",
+        "model_profiles",
         "model_usage_calls",
         "notification_deliveries",
         "notification_preferences",
@@ -534,6 +540,7 @@ describe("database migrations", () => {
       await expect(migrateDatabase(database, migrations)).resolves.toEqual([]);
       await pglite.query(`DELETE FROM inbox_items WHERE id = $1`, [agentInbox.rows[0].id]);
       await pglite.query(`DELETE FROM scheduled_tasks WHERE id = $1`, [agentTask.rows[0].id]);
+      await expect(rollbackDatabase(database, migrations)).resolves.toBe(migrations[38].id);
       await expect(rollbackDatabase(database, migrations)).resolves.toBe(migrations[37].id);
       await expect(rollbackDatabase(database, migrations)).resolves.toBe(migrations[36].id);
       await expect(rollbackDatabase(database, migrations)).resolves.toBe(migrations[35].id);
@@ -864,8 +871,9 @@ describe("database migrations", () => {
         migrations[34].id,
 
         migrations[35].id,
-      migrations[36].id,
-      migrations[37].id,
+        migrations[36].id,
+        migrations[37].id,
+        migrations[38].id,
       ]);
     },
     15_000,
@@ -931,6 +939,7 @@ describe("database migrations", () => {
       migrations[35].id,
       migrations[36].id,
       migrations[37].id,
+      migrations[38].id,
     ]);
     const rows = await pglite.query<{ provider: string; model: string }>(
       `SELECT provider, model FROM model_credentials WHERE user_id = $1`,

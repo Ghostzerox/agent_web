@@ -30,12 +30,14 @@ export async function sendChatMessage(
     searchMode?: SearchMode;
     knowledgeCollectionIds?: string[];
     useSummary?: boolean;
+    modelProfileId?: string | null;
   },
   signal?: AbortSignal,
   onDelta?: (text: string, accumulated: string) => void,
   onEnvelope?: (envelope: PromptEnvelope) => void,
   onCitations?: (citations: MessageCitation[]) => void,
   onVerification?: (verification: ResponseVerification) => void,
+  onStatus?: (message: string) => void,
 ): Promise<string> {
   const response = await apiFetch("/api/v1/model/stream", {
     method: "POST",
@@ -49,6 +51,7 @@ export async function sendChatMessage(
       searchMode: context.searchMode ?? "auto",
       ...(context.knowledgeCollectionIds?.length ? { knowledgeCollectionIds: context.knowledgeCollectionIds } : {}),
       ...(context.useSummary ? { useSummary: true } : {}),
+      ...(context.modelProfileId ? { modelProfileId: context.modelProfileId } : {}),
     }),
     signal,
   });
@@ -92,6 +95,7 @@ export async function sendChatMessage(
       if (!dataText) continue;
 
       const data = JSON.parse(dataText);
+      if (event === "status" && typeof data.message === "string") onStatus?.(data.message);
       if (event === "meta" && isPromptEnvelope(data.envelope)) {
         onEnvelope?.(data.envelope);
       } else if (event === "delta" && typeof data.text === "string") {

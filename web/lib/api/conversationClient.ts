@@ -26,6 +26,7 @@ type MessageRecord = {
   citations?: MessageCitation[];
   verification?: ResponseVerification | null;
   createdAt: string;
+  model?: string | null;
 };
 
 type ConversationDetail = ConversationRecord & { messages: MessageRecord[] };
@@ -58,6 +59,7 @@ function toChatMessage(record: MessageRecord): ChatMessage | null {
     parentId: record.parentMessageId,
     role: record.role,
     content: record.content,
+    model: record.model ?? null,
     createdAt: toTimestamp(record.createdAt),
     citations: safeCitations(record.citations),
     verification: isResponseVerification(record.verification)
@@ -161,6 +163,7 @@ export async function appendServerMessage(
     content: string;
     citations?: MessageCitation[];
     verification?: ResponseVerification | null;
+    model?: string | null;
   },
 ): Promise<{ conversation: ConversationRecord; message: MessageRecord }> {
   return apiRequest(`/api/v1/conversations/${conversationId}/messages`, {
@@ -168,7 +171,7 @@ export async function appendServerMessage(
     body: JSON.stringify({
       ...input,
       status: "complete",
-      model: null,
+      model: input.model ?? null,
       citations: input.citations ?? [],
       verification: input.verification ?? null,
     }),

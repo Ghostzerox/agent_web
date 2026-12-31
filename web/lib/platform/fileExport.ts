@@ -27,7 +27,7 @@ type FilesystemPort = {
     path: string;
     data: string;
     directory: Directory;
-    encoding: Encoding;
+    encoding?: Encoding;
     recursive: boolean;
   }): Promise<unknown>;
   getUri(options: { path: string; directory: Directory }): Promise<{ uri: string }>;
@@ -64,8 +64,9 @@ export function createBrowserFileExportAdapter(
   return {
     async export(artifact): Promise<ExportResult> {
       validateArtifact(artifact);
-      const blob = new Blob([artifact.content], {
-        type: `${artifact.mediaType};charset=utf-8`,
+      const binary = artifact.encoding === "base64";
+      const blob = new Blob([binary ? Uint8Array.from(atob(artifact.content), (c) => c.charCodeAt(0)) : artifact.content], {
+        type: binary ? artifact.mediaType : `${artifact.mediaType};charset=utf-8`,
       });
       const url = environment.createObjectURL(blob);
       const anchor = environment.createAnchor();
@@ -96,7 +97,7 @@ export function createCapacitorFileExportAdapter(
         path,
         data: artifact.content,
         directory: Directory.Cache,
-        encoding: Encoding.UTF8,
+        ...(artifact.encoding === "base64" ? {} : { encoding: Encoding.UTF8 }),
         recursive: true,
       });
       const { uri } = await filesystem.getUri({

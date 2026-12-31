@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ChatModelSelector } from "@/components/chat/ChatModelSelector";
+import { ChatImages } from "@/components/chat/ChatImages";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ChatErrorBanner } from "@/components/chat/ChatErrorBanner";
 import { ChatHeader } from "@/components/chat/ChatHeader";
@@ -57,6 +59,8 @@ function ChatWorkspace() {
   const [searchMode, setSearchMode] = useState<SearchMode>("auto");
   const [knowledgeSelections, setKnowledgeSelections] = useState<Record<string, string[]>>({});
   const [summarySelections, setSummarySelections] = useState<Record<string, boolean>>({});
+  const [modelSelections, setModelSelections] = useState<Record<string, string | null>>({});
+  const [runStatus, setRunStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [memoryCandidateReady, setMemoryCandidateReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -68,11 +72,13 @@ function ChatWorkspace() {
     updatingModeSessionId, replaceSession, handleNewSession: createSession, handleDeleteSession, handleSwitchVersion, handleModeChange, hasDrafts } =
     useChatSessions(runningSessionIds, cancelRun, setError);
   const handleNewSession = async () => { if (await createSession()) setSidebarOpen(false); };
+  const onModelSelected = useCallback((id: string | null) => { if (resolvedActiveSessionId) setModelSelections((current) => ({ ...current, [resolvedActiveSessionId]: id })); }, [resolvedActiveSessionId]);
   useNavigationGuard(hasDrafts || runningSessionIds.size > 0,
     runningSessionIds.size > 0 ? "有对话正在生成。离开会取消生成，未完成的回答不会保存。" : "有会话草稿尚未发送，离开页面后需要重新输入。");
   const requestReply = (session: Session, trigger: "send" | "retry", signal: AbortSignal, onDelta: (text: string, provisionalId: string) => void) =>
     streamSessionReply({ session, trigger, signal, searchMode, knowledgeCollectionIds: knowledgeSelections[session.id] ?? [],
-      useSummary: summarySelections[session.id] ?? false, onDelta,
+      useSummary: summarySelections[session.id] ?? false, modelProfileId: modelSelections[session.id] ?? null,
+      onDelta: (text, id) => { setRunStatus(""); onDelta(text, id); }, onStatus: setRunStatus,
       onEnvelope: (envelope) => setPromptEnvelopes((current) => ({ ...current, [session.id]: envelope })) });
   useEffect(() => {
     const readModeIntent = () => {
@@ -93,6 +99,7 @@ function ChatWorkspace() {
     if (!trimmed || loading || !resolvedActiveSessionId || !activeSession) return;
 
     setInput("");
+    setRunStatus("");
     setError(null);
     const sessionId = resolvedActiveSessionId;
     const controller = startRun(sessionId);
@@ -138,7 +145,7 @@ function ChatWorkspace() {
       }
       replaceSession(persistedUserSession);
 
-      const { reply, citations, verification } = await requestReply(persistedUserSession, "send", controller.signal,
+      const { reply, citations, verification, model } = await requestReply(persistedUserSession, "send", controller.signal,
         (text, provisionalId) => replaceSession(applySendReply(persistedUserSession, text, provisionalId) as ServerSession));
       const assistantResult = await appendServerMessage(sessionId, {
         parentMessageId: userMessage.id ?? null,
@@ -146,6 +153,7 @@ function ChatWorkspace() {
         content: reply,
         citations,
         verification,
+        model,
       });
       replaceSession({
         ...appendMessage(
@@ -175,11 +183,12 @@ function ChatWorkspace() {
 
     const sessionId = resolvedActiveSessionId;
     const retrySession = checkoutSessionAt(activeSession, message.parentId ?? null);
+    setRunStatus("");
     const controller = startRun(sessionId);
     setError(null);
 
     try {
-      const { reply, citations, verification } = await requestReply(retrySession, "retry", controller.signal,
+      const { reply, citations, verification, model } = await requestReply(retrySession, "retry", controller.signal,
         (text, provisionalId) => replaceSession(applyRetryReply(activeSession, text, messageId, provisionalId) as ServerSession));
       await appendServerMessage(sessionId, {
         parentMessageId: message.parentId ?? null,
@@ -187,6 +196,7 @@ function ChatWorkspace() {
         content: reply,
         citations,
         verification,
+        model,
       });
       replaceSession(await getServerSession(sessionId));
     } catch (retryError) {
@@ -270,6 +280,8 @@ function ChatWorkspace() {
         )}
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {resolvedActiveSessionId && <ChatModelSelector key={resolvedActiveSessionId} conversationId={resolvedActiveSessionId} disabled={loading} onSelect={onModelSelected} />}
+          {loading && runStatus && <p role="status" className="px-3 py-2 text-xs">{runStatus}</p>}
           <div className="flex flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
             <MessageList
               hasActiveSession={Boolean(activeSession)}
@@ -279,12 +291,13 @@ function ChatWorkspace() {
               onRetry={handleRetry}
               onSwitchVersion={handleSwitchVersion}
             />
+            {resolvedActiveSessionId && <ChatImages key={resolvedActiveSessionId} conversationId={resolvedActiveSessionId} parentMessageId={activeSession?.activeLeafId ?? null} branchIds={messages.flatMap((m) => m.id ? [m.id] : [])} />}
           </div>
 
           {resolvedActiveSessionId && <div className="max-h-[35vh] shrink-0 overflow-y-auto"><Disclosure title="本次对话的资料与上下文">
             <div className="mb-3 px-3"><PromptExportControl envelope={promptEnvelopes[resolvedActiveSessionId] ?? null} /></div>
             <KnowledgeSelector key={resolvedActiveSessionId} mode={activeSession?.mode ?? "auto"} selected={knowledgeSelections[resolvedActiveSessionId] ?? []} disabled={loading} onChange={(ids) => setKnowledgeSelections((current) => ({ ...current, [resolvedActiveSessionId]: ids }))} />
-            <ConversationSummaryControl key={`${resolvedActiveSessionId}:${activeSession?.activeLeafId ?? ""}`} conversationId={resolvedActiveSessionId} leafId={activeSession?.activeLeafId ?? null} enabled={summarySelections[resolvedActiveSessionId] ?? false} onChange={(value) => setSummarySelections((current) => ({ ...current, [resolvedActiveSessionId]: value }))} disabled={loading} envelope={promptEnvelopes[resolvedActiveSessionId]} />
+            <ConversationSummaryControl key={`${resolvedActiveSessionId}:${activeSession?.activeLeafId ?? ""}:${modelSelections[resolvedActiveSessionId] ?? "default"}`} conversationId={resolvedActiveSessionId} leafId={activeSession?.activeLeafId ?? null} enabled={summarySelections[resolvedActiveSessionId] ?? false} onChange={(value) => setSummarySelections((current) => ({ ...current, [resolvedActiveSessionId]: value }))} disabled={loading} envelope={promptEnvelopes[resolvedActiveSessionId]} />
           </Disclosure></div>}
           {resolvedActiveSessionId && (
             <ChatComposer

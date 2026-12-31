@@ -26,6 +26,8 @@ import {
 } from "drizzle-orm/pg-core";
 import type { MessageCitation, ResponseVerification } from "@/lib/ai/messages";
 import type { ModelCallTelemetry } from "@/lib/ai/modelUsage";
+import type { ModelCapabilities } from "@/lib/ai/modelProfiles";
+import type { ImageBackendSnapshot, ImageJobData, ImageJobStatus } from "@/lib/images/contracts";
 import type { GameRuleCheck } from "@/lib/game/checks";
 import type { GameDiceRoll } from "@/lib/game/dice";
 import type {
@@ -59,6 +61,44 @@ export const modelUsageCalls = pgTable("model_usage_calls", {
   index("model_usage_calls_user_started_idx").on(table.userId, table.startedAt),
   check("model_usage_calls_telemetry_object", sql`jsonb_typeof(${table.telemetry}) = 'object'`),
 ]);
+
+export const modelProfiles = pgTable("model_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(), userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(), provider: text("provider").notNull(), baseUrl: text("base_url").notNull(), model: text("model").notNull(),
+  authMode: text("auth_mode").$type<"none" | "bearer">().notNull(), encryptedApiKey: text("encrypted_api_key"),
+  capabilities: jsonb("capabilities").$type<ModelCapabilities>().notNull(), enabled: boolean("enabled").notNull().default(true),
+  version: integer("version").notNull().default(1), createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (t) => [index("model_profiles_owner").on(t.userId)]);
+export const conversationModelChoices = pgTable("conversation_model_choices", {
+  conversationId: uuid("conversation_id").primaryKey().references(() => conversations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  profileId: uuid("profile_id").references(() => modelProfiles.id, { onDelete: "restrict" }), version: integer("version").notNull().default(1),
+});
+export const localGpuLeases = pgTable("local_gpu_leases", {
+  resource: text("resource").primaryKey(), holder: uuid("holder"), expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+});
+export const imageBackendSettings = pgTable("image_backend_settings", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<ImageBackendSnapshot>().notNull(), version: integer("version").notNull().default(1),
+});
+export const imageJobs = pgTable("image_jobs", {
+  id: uuid("id").primaryKey(), userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+  parentMessageId: uuid("parent_message_id").references(() => messages.id, { onDelete: "set null" }),
+  fingerprint: text("fingerprint").notNull(), status: text("status").$type<ImageJobStatus>().notNull(), upstreamId: text("upstream_id"),
+  data: jsonb("data").$type<ImageJobData>().notNull(), backendSnapshot: jsonb("backend_snapshot").$type<ImageBackendSnapshot>().notNull(),
+  leaseOwner: uuid("lease_owner"), leaseUntil: timestamp("lease_until", { withTimezone: true, mode: "date" }),
+  version: integer("version").notNull().default(1), createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, (t) => [index("image_jobs_owner_created").on(t.userId, t.createdAt), index("image_jobs_status").on(t.status, t.createdAt)]);
+export const imageAssets = pgTable("image_assets", {
+  id: uuid("id").primaryKey(), userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  jobId: uuid("job_id").notNull().unique().references(() => imageJobs.id, { onDelete: "restrict" }),
+  relativePath: text("relative_path").notNull(), sha256: text("sha256").notNull(), byteSize: integer("byte_size").notNull(),
+  width: integer("width").notNull(), height: integer("height").notNull(), mime: text("mime").$type<"image/png">().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
 
 export const messageRole = pgEnum("message_role", [
   "system",

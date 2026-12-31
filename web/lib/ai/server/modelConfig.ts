@@ -1,7 +1,14 @@
+import type { ModelCapabilities } from "@/lib/ai/modelProfiles";
+
 export type ModelProviderConfig = {
   apiKey: string;
   baseUrl: string;
   model: string;
+  authMode?: "none" | "bearer";
+  profileId?: string;
+  profileVersion?: number;
+  localGpu?: boolean;
+  capabilities?: ModelCapabilities;
 };
 
 export type ModelProviderStatus = {

@@ -51,6 +51,8 @@ npm run mobile:client:build
 
 ## 数据库与常驻 Worker
 
+本地模型 / 图片接入使用原Provider与Worker，不安装推理SDK或Python。合成自动回归见`localModelsAndImages.test.ts`与`local-models-images.spec.ts`；真实本地协议探测为`npx tsx scripts/local-model-probe.ts <私网Base URL> <Model ID>`，不会读取应用聊天或云端配置。图片运行文件进入持久卷，Node开发目录`.data`已忽略。详见[维护指南](LOCAL_MODELS_GUIDE.md)。
+
 使用 `db:migrate` / `db:rollback` 与 `worker:reminders`。新迁移手写前向 / 回滚 SQL，更新 ORM Schema 并执行完整迁移集成测试；见 [数据库手册](DATABASE_OPERATIONS.md)。不再使用停在 0017 的 Drizzle 生成器 / 元数据检查，也不运行旧 `scheduler:claim` 单次认领脚本，常驻 Worker 是实际执行入口。
 
 `npm test -- releasePersistence.test.ts` 可单独复现 R9.5 的跨模块持久化冷重启检查：仅用合成 PGlite 快照，不读取真实库、不调用模型、不替代生产灾备或真机验收。整体封版范围见 [R9报告](reports/R9_5_REPORT.md)。

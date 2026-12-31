@@ -12,6 +12,13 @@ const artifact = {
 };
 
 describe("FileExportAdapter", () => {
+  it("shares PNG bytes without UTF8 corruption on Capacitor", async () => {
+    const filesystem = { writeFile: vi.fn().mockResolvedValue({}), getUri: vi.fn().mockResolvedValue({ uri: "file:///cache/image.png" }) };
+    const share = { share: vi.fn().mockResolvedValue({}) };
+    await createCapacitorFileExportAdapter(filesystem, share).export({ filename: "image.png", mediaType: "image/png", encoding: "base64", content: "iVBORw0KGgo=", directory: "generated-images" });
+    expect(filesystem.writeFile.mock.calls[0][0]).not.toHaveProperty("encoding");
+    expect(filesystem.writeFile.mock.calls[0][0]).toMatchObject({ path: "generated-images/image.png", data: "iVBORw0KGgo=" });
+  });
   it("downloads a Blob in the browser and revokes the temporary URL", async () => {
     const anchor = {
       href: "",

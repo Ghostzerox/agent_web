@@ -21,7 +21,7 @@ it("shares send/retry assembly, stable provisional identity and final citations 
     return "回答";
   });
   const input = options();
-  await expect(streamSessionReply(input)).resolves.toEqual({ reply: "回答", citations, verification: null });
+  await expect(streamSessionReply(input)).resolves.toEqual({ reply: "回答", citations, verification: null, model: envelope.provider.model });
   expect(sendChatMessage).toHaveBeenCalledOnce();
   const [prompt, context, signal] = vi.mocked(sendChatMessage).mock.calls[0];
   expect(prompt.filter((message) => message.kind === "conversation").map((message) => message.content)).toEqual(["当前问题"]);

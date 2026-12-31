@@ -6,7 +6,6 @@ import {
   type ModelProviderStatus,
 } from "@/lib/ai/server/modelConfig";
 import {
-  resolveModelProviderConfig,
   resolveModelProviderStatus,
 } from "@/lib/ai/server/modelCredentialService";
 import {
@@ -53,9 +52,11 @@ import { addKnowledgeEvidence, knowledgeCitations } from "@/lib/knowledge/retrie
 import type { KnowledgeRunContext } from "@/lib/knowledge/audit";
 import { createConversationSummaryRepository, summaryModelKey } from "@/lib/repositories/conversationSummaryRepository";
 import { SummaryError, type SummaryUse } from "@/lib/conversation/summary";
+import { ModelProfileError } from "@/lib/ai/modelProfiles";
+import { modelConfigIdentity, resolveChatModelConfig } from "@/lib/ai/server/modelProfileService";
 
 type ModelApiDependencies = {
-  getConfig: () => ModelProviderConfig | Promise<ModelProviderConfig>;
+  getConfig: (context?: { conversationId: string; modelProfileId: string | null }) => ModelProviderConfig | Promise<ModelProviderConfig>;
   getStatus: () => ModelProviderStatus | Promise<ModelProviderStatus>;
   createProvider: (config: ModelProviderConfig) => ModelProvider;
   runs: PromptRunRepositoryPort;
@@ -104,6 +105,7 @@ const modelRequestSchema = z
       .max(500),
     searchMode: z.enum(SEARCH_MODES).default("auto"),
     useSummary: z.boolean().default(false),
+    modelProfileId: z.uuid().nullable().default(null),
     knowledgeCollectionIds: z.array(z.uuid()).max(10).refine((values) => new Set(values).size === values.length).default([]),
   })
   .strict()
@@ -200,11 +202,11 @@ export function createModelApi(dependencies: ModelApiDependencies) {
 
       try {
         input = await parseRequest(request);
-        config = await dependencies.getConfig();
+        config = await dependencies.getConfig({ conversationId: input.conversation.id, modelProfileId: input.modelProfileId });
         let requestPrompt: PromptMessage[] = input.prompt;
         if (input.useSummary) {
           if (!dependencies.summaries) throw new SummaryError("摘要服务不可用；请关闭摘要后重试，历史未丢失。");
-          const compacted = await dependencies.summaries.prepare(input.conversation.id, input.conversation.activeLeafId, summaryModelKey(config), input.prompt);
+          const compacted = await dependencies.summaries.prepare(input.conversation.id, input.conversation.activeLeafId, summaryModelKey(modelConfigIdentity(config)), input.prompt);
           requestPrompt = compacted.prompt;
           summaryUse = compacted.usage;
           summaryNote = compacted.note;
@@ -252,8 +254,7 @@ export function createModelApi(dependencies: ModelApiDependencies) {
           ...(summaryNote ? { summary: { usage: summaryUse, note: summaryNote } } : {}),
           provider: {
             provider: "openai-compatible",
-            baseUrl: config.baseUrl,
-            model: config.model,
+            ...modelConfigIdentity(config),
           },
         });
         if (inputTextCharacters(prepared.prompt) > generationBudget.inputCharacterLimit) throw new ModelProviderError("PROVIDER_CONTEXT_TOO_LARGE", "含检索资料的上下文超过输入预算，尚未调用模型。", false);
@@ -261,6 +262,7 @@ export function createModelApi(dependencies: ModelApiDependencies) {
         else if (knowledge) await dependencies.runs.start(envelope, usedMemories, knowledge);
         else await dependencies.runs.start(envelope, usedMemories);
       } catch (error) {
+        if (error instanceof ModelProfileError) return apiError(requestId, 409, error.code, error.message, false);
         if (error instanceof SummaryError) return apiError(requestId, error.status, "SUMMARY_CONFLICT", error.message, false);
         if (error instanceof KnowledgeError) return apiError(requestId, 409, error.code, error.message, false);
         if (error instanceof ModelProviderError) return apiError(requestId, 413, error.code, error.message, false);
@@ -324,7 +326,7 @@ export function createModelApi(dependencies: ModelApiDependencies) {
               sse("meta", {
                 requestId,
                 provider: "openai-compatible",
-                baseUrl: config.baseUrl,
+                baseUrl: modelConfigIdentity(config).baseUrl,
                 model: config.model,
                 envelope,
                 retrieval: knowledge ? { ...retrieval, citations: retrieval.citations.map(({ snippet, ...citation }) => { void snippet; return { ...citation, snippet: "" }; }) } : retrieval,
@@ -338,6 +340,7 @@ export function createModelApi(dependencies: ModelApiDependencies) {
                 },
               }),
             );
+            if (config.localGpu) controller.enqueue(sse("status", { message: "等待本地GPU或模型准备；可停止，不会自动切换云端。" }));
             let sawDone = false;
             let answer = "";
             for await (const event of provider.stream(
@@ -427,7 +430,7 @@ export function createModelApi(dependencies: ModelApiDependencies) {
 export function getModelApi() {
   const database = getDatabase();
   return createModelApi({
-    getConfig: resolveModelProviderConfig,
+    getConfig: resolveChatModelConfig,
     getStatus: resolveModelProviderStatus,
     createProvider: createMeasuredProvider,
     runs: createPromptRunRepository(database),

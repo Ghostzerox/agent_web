@@ -25,3 +25,5 @@ backups/
 # OS
 .DS_Store
 Thumbs.db
+# Local image assets belong in a persistent volume, never Git.
+web/.data/

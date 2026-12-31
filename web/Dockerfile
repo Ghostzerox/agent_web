@@ -37,7 +37,7 @@ COPY --from=builder --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=builder --chown=node:node /app/docker-entrypoint.sh ./docker-entrypoint.sh
 COPY --from=builder --chown=node:node /app/worker-entrypoint.sh ./worker-entrypoint.sh
 
-RUN chmod +x ./docker-entrypoint.sh ./worker-entrypoint.sh
+RUN mkdir -p /app/image-assets && chown node:node /app/image-assets && chmod +x ./docker-entrypoint.sh ./worker-entrypoint.sh
 USER node
 EXPOSE 3000
 ENTRYPOINT ["./docker-entrypoint.sh"]

@@ -1,4 +1,5 @@
 node_modules
+.data
 .r3-eval
 .next
 out

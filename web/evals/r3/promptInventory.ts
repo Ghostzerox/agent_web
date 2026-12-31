@@ -49,6 +49,7 @@ export const MODULE_PROMPT_COVERAGE: ReadonlyArray<{ module: string; generation:
 ];
 
 export const MODEL_CALLER_FILES = [
+  "lib/ai/server/localGpu.ts",
   "lib/api/modelApi.ts", "lib/tasks/agentPromptGenerator.ts", "lib/tasks/reminderWorker.ts",
   "lib/tasks/personalBriefingGenerator.ts", "lib/tasks/bookRecommendationGenerator.ts",
   "lib/tasks/reflectionQuestionGenerator.ts", "lib/plugins/hostCapabilityAdapters.ts",
@@ -63,6 +64,7 @@ export const MODEL_CALLER_FILES = [
 
 export const PROMPT_SOURCE_FILES = [...new Set([
   ...MODEL_CALLER_FILES, "lib/ai/server/modelProvider.ts", "lib/ai/server/tokenBudget.ts", "lib/ai/promptEnvelope.ts", "lib/ai/taskPromptProfiles.ts", "lib/ai/modelUsage.ts",
+  "lib/ai/server/modelProfileService.ts", "lib/ai/server/modelConfig.ts", "lib/ai/modelProfiles.ts",
   "lib/agent/promptBuilder.ts", "lib/agent/modeRegistry.ts", "lib/agent/policyLayer.ts",
   "lib/persona/personaProfile.ts", "lib/memory/memoryRetrieval.ts", "lib/search/webSearch.ts",
   "lib/proactivity/proactivityPolicy.ts", "lib/api/promptExportApi.ts",

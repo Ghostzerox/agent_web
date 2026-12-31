@@ -4,6 +4,8 @@
 
 ## 1. 推荐配置流程
 
+本地Ollama与ComfyUI接入见[本地模型指南](LOCAL_MODELS_GUIDE.md)。下面端点管理的仍是原有业务默认模型；本地会话配置走独立的`model/profiles`，不覆盖默认云端凭据。新增能力使用原Vault，不更换主密钥。
+
 自托管实例必须先在服务端设置凭据加密主密钥：
 
 ```dotenv
