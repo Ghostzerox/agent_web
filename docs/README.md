@@ -10,6 +10,7 @@
 | R9精简封版与支持范围 | [封版报告](reports/R9_5_REPORT.md)、[R9规划](PROJECT_SIMPLIFICATION_PLAN.md)、[原始盘点](R9_1_SIMPLIFICATION_AUDIT.md) |
 | 启动 / 升级 / Tailscale / 备份恢复 | [自托管](SELF_HOSTING.md)、[数据库](DATABASE_OPERATIONS.md) |
 | API与模型配置 | [会话API](SERVER_DATA_API.md)、[Provider](SERVER_MODEL_PROVIDER.md) |
+| 本地Chat / 生图模型对接材料 | [Agent目录与对接交接文档](LOCAL_MODELS_INTEGRATION_HANDOFF.md)、[部署信息模板](templates/LOCAL_MODELS_INTAKE.example.yaml) |
 | 任务 / 打卡 / 通知 | [定时任务](TASKS.md)、[行动闭环](TASK_ACTIONS_GUIDE.md)、[Push](WEB_PUSH.md) |
 | 模式与模块入口 | [导航规范](UI_NAVIGATION_GUIDE.md)、[模块层级](R8_MODULE_UI_GUIDE.md) |
 | UI按钮、指引与使用机制重构 | [R12规划](R12_UI_INTERACTION_REFACTOR_PLAN.md)、[交付 / 原型 / 验收报告](reports/R12_REPORT.md) |

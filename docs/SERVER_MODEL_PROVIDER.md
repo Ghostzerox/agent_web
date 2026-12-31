@@ -118,7 +118,7 @@ Chat 的“停止生成”会中止浏览器 fetch；Route Handler 监听请求 
 
 ## 6. 浏览器与数据行为
 
-- `agent_api_key`、`agent_api_base_url`、`agent_api_model` 不再被读取；打开 Chat 或模型配置页时会清理这些旧 localStorage 项。
+- 旧浏览器凭据不再作为配置来源；按R9退役约定，不读取、导入或主动清空旧localStorage数据。当前配置只从服务端Vault读取。
 - `/api-key` 表单中的 Key 明文只存在于组件状态与当次 HTTPS/本机请求中；保存完成后 Key 输入框会清空。Provider、Base URL 与 Model 会从服务端读取并继续显示，方便修改。
 - Chat 会话、消息树与分支存入 PostgreSQL；重试仍建立兄弟分支，不会为每个 Token 创建消息节点。
 - `CREDENTIAL_MASTER_KEY` 只存在于服务端运行环境。数据库备份与该主密钥必须分别安全备份；丢失主密钥后，已加密的 API Key 无法恢复。
@@ -128,4 +128,6 @@ Chat 的“停止生成”会中止浏览器 fetch；Route Handler 监听请求 
 - 当前是单用户自托管版本，没有应用登录。仅允许在 localhost 或 Tailscale 私有网络中使用，不得通过公网端口转发或 Tailscale Funnel 暴露。
 - 自定义 Base URL 目前依赖 HTTPS、URL 校验和服务端超时；公网多用户版本仍需 Provider/域名白名单、DNS/IP 出口策略与重定向复检，以进一步防御 SSRF。
 - 主密钥保存在环境变量，适合个人自托管；多用户云端应迁移到 KMS/Secrets 服务并支持密钥轮换。
-- 当前 Envelope 已预留工具、生成参数和 Context 处理字段，但尚未启用工具调用、Token 计量或流断线续传；这些属于后续 Agent Runtime 阶段。
+- 当前已启用模型用量元数据记录和操作关联展示；上游未返回的Token / 缓存数保持未知。原生模型工具调用循环与流断线续传尚未实现，不能因预留字段而视为可用。
+
+本地Chat / 生图接入的目录、实际协议限制、Docker网络与待补材料见[对接交接文档](LOCAL_MODELS_INTEGRATION_HANDOFF.md)。生图尚未实现，不与现有文本模型配置混用；本地服务也不能默认得到仅对特定官方域名启用的JSON / 用量请求参数。

@@ -1,0 +1,105 @@
+# 本地模型部署信息交接模板，不是应用运行配置，不会被当前项目自动读取。
+# 复制到仓库外私有目录填写。禁止粘贴真实API Key、主密钥、私人对话或原始日志。
+# null / [] 表示未知或未提供，不表示已验收。示例未选择后端、模型或工作流。
+document_kind: local-model-deployment-intake
+schema_version: 1
+application_source_commit: 0fcb948f1c2c09f0f19784a4ad7230ce02c5be99
+prepared_by: null
+verified_at: null
+
+application:
+  mode: docker-desktop # 或 windows-node / other
+  repository_path: null
+  project_api_origin: null # 手机访问项目的HTTPS Origin；不是模型Base URL
+  selfhost_env_location_reference: null # 仅位置说明，不复制环境文件内容
+
+hardware:
+  operating_system: null
+  gpu_model: null
+  gpu_count: null
+  vram_gib_per_gpu: null
+  ram_gib: null
+  free_storage_gib: null
+  gpu_driver: null
+  compute_runtime: null # 如CUDA版本；以部署实际值为准
+  chat_and_image_share_gpu: null
+  measured_concurrent_operation_notes: null
+
+chat:
+  backend: null # ollama / llama.cpp / vllm / custom；只是交接描述
+  backend_version_or_commit: null
+  deployment_layer: null # windows / wsl / docker / remote-private
+  deployment_project_path_or_repository: null
+  launch_entry_reference: null # 脱敏启动入口，不能包含Key
+  host_api_base_url: null # 一般为 .../v1；不能填写完整/chat/completions
+  api_base_url_seen_by_web: null
+  api_base_url_seen_by_worker: null
+  authentication:
+    mode: unknown # none / bearer / other / unknown
+    secret_location_reference: null # 只能填安全保管位置，不能填秘密值
+    ignores_authorization_header_confirmed: null
+  served_model_id: null # 与模型列表data[].id精确一致，不是权重文件夹
+  model_family_and_revision: null
+  weight_format_and_quantization: null
+  weight_fingerprint_reference: null
+  chat_template_reference: null
+  configured_context_tokens: null
+  runtime_default_output_behavior: null
+  capabilities:
+    models_endpoint: null
+    chat_completions_endpoint: null
+    multiple_system_messages: null
+    sse_text_content: null
+    normal_finish_reason: null
+    final_content_separate_from_reasoning: null
+    structured_json_parameter_and_shape: null
+    stream_usage_parameter_and_shape: null
+    cache_usage_fields: null
+    vision_input: null
+    cancellation_behavior: null
+  synthetic_models_response_reference: null
+  synthetic_chat_request_response_reference: null
+  measured_cold_start_seconds: null
+  measured_first_token_ms: null
+  measured_tokens_per_second: null
+  measured_peak_vram_gib: null
+  intended_text_usage: null # 全部替代 / 以后按用途混用；目前仅一套全局配置
+  need_vision_problem_solving: null
+
+image:
+  backend: null # comfyui / custom / other；当前项目尚无生图Adapter
+  backend_version_or_commit: null
+  deployment_layer: null
+  deployment_project_path_or_repository: null
+  launch_entry_reference: null
+  host_service_base_url: null
+  service_base_url_seen_by_executor: null
+  authentication_mode: unknown
+  secret_location_reference: null
+  workflow_api_json_reference: null # 已跑通的API格式JSON，不是只有UI布局的文件
+  workflow_fingerprint: null
+  workflow_parameter_mapping_reference: null
+  model_resources_manifest_reference: null # 权重 / VAE / 编码器 / LoRA及指纹，不附权重本体
+  custom_nodes_versions_reference: null
+  uses_cloud_or_external_download_nodes: null
+  can_run_offline_after_assets_ready: null
+  supported_dimensions_and_parameters: null
+  submit_response_reference: null
+  query_completion_failure_samples_reference: null
+  per_job_cancellation_supported: null
+  history_retention_and_recovery_notes: null
+  output_transfer_contract_reference: null
+  persistent_output_location_reference: null
+  measured_generation_seconds: null
+  measured_peak_vram_gib: null
+  measured_safe_concurrency: null
+  first_product_entry: null # 例如娱乐内的人物 / 场景 / 道具参考图
+  reference_image_or_lora_required: null
+
+handoff:
+  privacy_review_completed: false
+  license_and_model_terms_checked: false
+  synthetic_samples_only: true
+  actual_model_integration_verified: false
+  unresolved_questions: []
+  proposed_next_step: null
