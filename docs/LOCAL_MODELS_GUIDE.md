@@ -21,10 +21,14 @@
 
 ## 启动与地址
 
-1. 启动 Docker Desktop，确认 Ubuntu / Ollama 已运行。可执行 `wsl -d Ubuntu -- systemctl is-active ollama`，正常应为 `active`；启动 WSL 会触发现有 systemd 服务。
-2. 运行原有 ComfyUI Windows Portable 启动入口，保持后台窗口或进程运行。
+1. 启动 Docker Desktop。按用户要求，**Ollama和ComfyUI均不配置开机自启**，需要使用本地能力时才手动启动。
+2. 在PowerShell执行 `wsl -d Ubuntu -u root -- systemctl start ollama.service` 启动本地LLM；用 `wsl -d Ubuntu -- systemctl is-active ollama.service` 检查，应为 `active`。仅启动WSL不会再自动启动Ollama。需要生图时，手动运行 `E:\AI-Lab\ComfyUI_windows_portable\run_nvidia_gpu.bat`，保持窗口或进程运行。
 3. 运行 `docker compose --env-file '<已有私有环境文件>' up -d`。不要覆盖已有 `.env.selfhost` 或重置 `CREDENTIAL_MASTER_KEY`。
 4. 手机继续使用同一 Tailscale 项目地址或本地 APK。手机不连接 Ollama / ComfyUI 的端口。
+
+Ollama已执行`systemctl disable ollama.service`，保留服务文件、`OLLAMA_MODELS`、E盘挂载依赖与localhost监听。手动`start`不重新启用开机自启；需要停止时执行 `wsl -d Ubuntu -u root -- systemctl stop ollama.service`。ComfyUI未发现Windows启动项、计划任务或服务，继续手动打开 / 关闭。关闭自启不代表立刻停止当前进程；本次没有为此中断正在运行的服务。
+
+此调整遵循[Ollama官方systemd说明](https://github.com/ollama/ollama/blob/main/docs/linux.mdx)，只取消启动关联，不删除服务或模型。以后更新 / 重装Ollama后，应复查 `wsl -d Ubuntu -- systemctl is-enabled ollama.service` 是否仍为`disabled`。重新启用自启必须由用户明确要求，不随应用启动、Docker启动或模型连接测试自动执行。
 
 | 访问位置 | Ollama | ComfyUI |
 |---|---|---|
@@ -32,7 +36,7 @@
 | 本项目Docker web / worker | `http://host.docker.internal:11434/v1` | `http://host.docker.internal:8188` |
 | WSL Ubuntu | Ollama原监听 `127.0.0.1:11434` | 当前Windows回环服务不能由WSL直接访问；不作为本项目执行路径 |
 
-本轮实际启动WSL后，Windows localhost与两个应用容器均已连通Ollama，无需修改 `OLLAMA_HOST` 或重启服务。保留现有 localhost、`OLLAMA_MODELS`、E盘挂载与systemd，不登记临时WSL IP、不关闭防火墙、不开放模型公网端口。若重启后不通，先检查WSL是否已启动，再从Windows和两个容器分别只读探测；不要先改成 `0.0.0.0`。Open WebUI本轮没有发现运行实例，因此只能说明原监听未变，不能宣称它的界面已验收。
+接入核验时Windows localhost与两个应用容器均已连通Ollama，无需修改 `OLLAMA_HOST`。现已按用户要求关闭Ollama自启，保留原 localhost、`OLLAMA_MODELS`、E盘挂载与systemd单元，不登记临时WSL IP、不关闭防火墙、不开放模型公网端口。若重启后不通，先检查WSL和Ollama是否已手动启动，再从Windows和两个容器分别只读探测；不要先改成 `0.0.0.0`。Open WebUI本轮没有发现运行实例，因此只能说明原监听未变，不能宣称它的界面已验收。
 
 容器探测示例：
 

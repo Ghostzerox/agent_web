@@ -25,7 +25,8 @@ chat:
   backend_version_or_commit: 0.40.26
   deployment_layer: wsl
   deployment_project_path_or_repository: /mnt/ollama-e/AI-Lab/models/ollama
-  launch_entry_reference: Ubuntu systemd ollama.service（原设置保留）
+  launch_entry_reference: 手动systemctl start ollama.service；systemd单元与模型挂载配置保留，自启已disabled
+  autostart_enabled: false
   host_api_base_url: http://127.0.0.1:11434/v1
   api_base_url_seen_by_web: http://host.docker.internal:11434/v1
   api_base_url_seen_by_worker: http://host.docker.internal:11434/v1
@@ -66,6 +67,7 @@ image:
   deployment_layer: windows
   deployment_project_path_or_repository: E:\AI-Lab\ComfyUI_windows_portable
   launch_entry_reference: 现有python_embeded/python.exe -s ComfyUI/main.py --windows-standalone-build
+  autostart_enabled: false # 未发现Windows启动项、计划任务或服务，手动运行
   host_service_base_url: http://127.0.0.1:8188
   service_base_url_seen_by_executor: http://host.docker.internal:8188
   authentication_mode: none
